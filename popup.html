@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Monitor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    width: 360px;
+    min-height: 80px;
+    user-select: none;
+    -webkit-app-region: no-drag;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid #313244;
+    -webkit-app-region: drag;
+  }
+
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #cba6f7;
+  }
+
+  .header-title .logo {
+    width: 18px;
+    height: 18px;
+    background: #CC785C;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: bold;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .summary {
+    font-size: 11px;
+    color: #6c7086;
+    -webkit-app-region: no-drag;
+  }
+
+  .sessions {
+    padding: 8px 0;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .sessions::-webkit-scrollbar { width: 4px; }
+  .sessions::-webkit-scrollbar-track { background: transparent; }
+  .sessions::-webkit-scrollbar-thumb { background: #45475a; border-radius: 2px; }
+
+  .session-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.12s;
+    gap: 12px;
+    border-bottom: 1px solid #181825;
+  }
+
+  .session-item:last-child { border-bottom: none; }
+
+  .session-item:hover {
+    background: #2a2a3e;
+  }
+
+  .session-item:active {
+    background: #313244;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .status-dot.busy {
+    background: #f38ba8;
+    box-shadow: 0 0 0 0 rgba(243, 139, 168, 0.4);
+    animation: pulse 1.5s infinite;
+  }
+
+  .status-dot.idle {
+    background: #a6e3a1;
+  }
+
+  .status-dot.waiting {
+    background: #f9e2af;
+    box-shadow: 0 0 0 0 rgba(249, 226, 175, 0.5);
+    animation: pulse-wait 1.5s infinite;
+  }
+
+  @keyframes pulse-wait {
+    0%   { box-shadow: 0 0 0 0 rgba(249, 226, 175, 0.6); }
+    70%  { box-shadow: 0 0 0 6px rgba(249, 226, 175, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(249, 226, 175, 0); }
+  }
+
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(243, 139, 168, 0.5); }
+    70%  { box-shadow: 0 0 0 6px rgba(243, 139, 168, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(243, 139, 168, 0); }
+  }
+
+  .session-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .session-project {
+    font-size: 13px;
+    font-weight: 500;
+    color: #cdd6f4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .session-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .session-name {
+    font-size: 11px;
+    color: #89b4fa;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+  }
+
+  .session-time {
+    font-size: 10px;
+    color: #585b70;
+    flex-shrink: 0;
+  }
+
+  .session-status-label {
+    font-size: 11px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .session-status-label.busy { color: #f38ba8; }
+  .session-status-label.idle { color: #a6e3a1; }
+  .session-status-label.waiting { color: #f9e2af; }
+
+  .session-waiting-reason {
+    font-size: 10px;
+    color: #f9e2af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+  }
+
+  .jump-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #313244;
+    border: none;
+    color: #89b4fa;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.12s, transform 0.1s;
+    -webkit-app-region: no-drag;
+  }
+
+  .jump-btn:hover {
+    background: #45475a;
+    transform: scale(1.05);
+  }
+
+  .empty-state {
+    padding: 32px 16px;
+    text-align: center;
+    color: #585b70;
+    font-size: 13px;
+  }
+
+  .empty-state .icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+
+  .footer {
+    padding: 8px 16px;
+    border-top: 1px solid #313244;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-text {
+    font-size: 10px;
+    color: #45475a;
+  }
+
+  .refresh-btn {
+    font-size: 10px;
+    color: #6c7086;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.12s;
+  }
+
+  .refresh-btn:hover { color: #cba6f7; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .badge.busy { background: rgba(243,139,168,0.2); color: #f38ba8; }
+  .badge.idle { background: rgba(166,227,161,0.2); color: #a6e3a1; }
+  .badge.waiting { background: rgba(249,226,175,0.2); color: #f9e2af; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">
+    <div class="logo">C</div>
+    Claude Monitor
+  </div>
+  <div class="summary" id="summary">加载中…</div>
+</div>
+
+<div class="sessions" id="sessions-list">
+  <div class="empty-state">
+    <div class="icon">🔍</div>
+    <div>正在扫描会话…</div>
+  </div>
+</div>
+
+<div class="footer">
+  <span class="footer-text" id="last-update">--</span>
+  <button class="refresh-btn" onclick="requestRefresh()">↻ 刷新</button>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+const path = require('path');
+
+function projectName(cwd) {
+  return path.basename(cwd || 'unknown');
+}
+
+function timeAgo(ts) {
+  if (!ts) return '';
+  const diff = Date.now() - ts;
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return `${Math.floor(diff/60000)}分钟前`;
+  return `${Math.floor(diff/3600000)}小时前`;
+}
+
+function formatDuration(startedAt) {
+  if (!startedAt) return '';
+  const diff = Date.now() - startedAt;
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  if (h > 0) return `${h}h${m}m`;
+  return `${m}m`;
+}
+
+function renderSessions(sessions) {
+  const list = document.getElementById('sessions-list');
+  const summary = document.getElementById('summary');
+  const lastUpdate = document.getElementById('last-update');
+
+  lastUpdate.textContent = `更新于 ${new Date().toLocaleTimeString('zh', {hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+
+  if (!sessions || sessions.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">💤</div>
+        <div>暂无活跃的 Claude 会话</div>
+        <div style="margin-top:4px;font-size:11px;color:#45475a">在 IDEA 终端中启动 claude 后会自动出现</div>
+      </div>`;
+    summary.textContent = '无会话';
+    return;
+  }
+
+  const busyCount = sessions.filter(s => s.status === 'busy').length;
+  const waitingCount = sessions.filter(s => s.status === 'waiting').length;
+  const idleCount = sessions.length - busyCount - waitingCount;
+
+  let summaryHtml = '';
+  if (waitingCount > 0) summaryHtml += `<span class="badge waiting">⏳ ${waitingCount} 待确认</span> `;
+  if (busyCount > 0) summaryHtml += `<span class="badge busy">⚡ ${busyCount} 运行中</span> `;
+  if (idleCount > 0) summaryHtml += `<span class="badge idle">✅ ${idleCount} 空闲</span>`;
+  summary.innerHTML = summaryHtml;
+
+  // 排序优先级：waiting > busy > idle，同状态按更新时间
+  const rank = (st) => st === 'waiting' ? 0 : (st === 'busy' ? 1 : 2);
+  const sorted = [...sessions].sort((a, b) => {
+    const r = rank(a.status) - rank(b.status);
+    if (r !== 0) return r;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+
+  const statusText = { busy: '运行中', waiting: '待确认', idle: '空闲' };
+
+  list.innerHTML = sorted.map(s => {
+    const proj = projectName(s.cwd);
+    const name = s.name && s.name !== proj ? s.name : '';
+    const st = s.status === 'busy' ? 'busy' : (s.status === 'waiting' ? 'waiting' : 'idle');
+    const duration = formatDuration(s.startedAt);
+    const updated = timeAgo(s.updatedAt);
+    const waitingReason = st === 'waiting' ? (s.waitingFor || '需要你的输入') : '';
+
+    return `
+      <div class="session-item" onclick="jumpToProject('${escHtml(s.cwd)}')">
+        <div class="status-dot ${st}"></div>
+        <div class="session-info">
+          <div class="session-project" title="${escHtml(s.cwd)}">${escHtml(proj)}</div>
+          <div class="session-meta">
+            ${waitingReason
+              ? `<span class="session-waiting-reason" title="${escHtml(waitingReason)}">⏳ ${escHtml(waitingReason)}</span>`
+              : (name ? `<span class="session-name" title="${escHtml(name)}">${escHtml(name)}</span>` : '')}
+            <span class="session-time">${updated}${duration ? ' · ' + duration : ''}</span>
+          </div>
+        </div>
+        <span class="session-status-label ${st}">${statusText[st]}</span>
+        <button class="jump-btn" title="在 IDEA 中打开" onclick="event.stopPropagation(); jumpToProject('${escHtml(s.cwd)}')">↗</button>
+      </div>`;
+  }).join('');
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function jumpToProject(cwd) {
+  ipcRenderer.send('focus-project', cwd);
+}
+
+function requestRefresh() {
+  ipcRenderer.send('request-refresh');
+}
+
+ipcRenderer.on('sessions-update', (_, sessions) => {
+  renderSessions(sessions);
+});
+
+// 初始请求
+ipcRenderer.send('request-refresh');
+</script>
+</body>
+</html>

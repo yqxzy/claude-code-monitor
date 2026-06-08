@@ -1,0 +1,66 @@
+{
+  "name": "claude-code-monitor",
+  "version": "1.0.0",
+  "description": "监控 IDEA 终端中 Claude Code 任务状态的 macOS 菜单栏应用",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "dev": "electron . --no-sandbox --dev",
+    "build": "electron-builder --mac --dir",
+    "dist": "electron-builder --mac"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "electron",
+    "macos",
+    "menubar",
+    "tray"
+  ],
+  "author": "yqxzy",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yqxzy/claude-code-monitor.git"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^34.5.8",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "appId": "io.github.yqxzy.claude-code-monitor",
+    "productName": "Claude Monitor",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.icns",
+      "target": "dir",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Claude Monitor 需要通过自动化控制 IntelliJ IDEA，以便在任务完成后跳转回对应的项目窗口。",
+        "LSUIElement": true
+      }
+    },
+    "files": [
+      "main.js",
+      "popup.html",
+      "package.json",
+      "tray-icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "helper/FocusIdea.app",
+        "to": "helper/FocusIdea.app"
+      }
+    ],
+    "asarUnpack": [
+      "tray-icon.png"
+    ],
+    "directories": {
+      "output": "release"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D98A6B"/>
+      <stop offset="100%" stop-color="#C56A4A"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="18" flood-color="#000000" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <!-- 圆角方块背景 -->
+  <rect x="112" y="112" width="800" height="800" rx="180" ry="180" fill="url(#bg)"/>
+
+  <!-- 白色 C 字母 -->
+  <text x="512" y="512" font-family="Helvetica, Arial, sans-serif" font-size="620"
+        font-weight="600" fill="#FFFFFF" text-anchor="middle" dominant-baseline="central"
+        filter="url(#shadow)">C</text>
+
+  <!-- 右下角绿色对勾徽章 -->
+  <g transform="translate(720,720)">
+    <circle cx="0" cy="0" r="120" fill="#34C759" stroke="#FFFFFF" stroke-width="14"/>
+    <path d="M -52 4 L -16 42 L 56 -40" fill="none" stroke="#FFFFFF" stroke-width="26"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
